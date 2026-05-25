@@ -15,7 +15,7 @@ function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, signInWithGoogle } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -30,6 +30,15 @@ function LoginPage() {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGoogle = async () => {
+    setError(null);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Google sign-in failed");
     }
   };
 
@@ -83,7 +92,11 @@ function LoginPage() {
               <div className="flex-1 h-px bg-border" /> or <div className="flex-1 h-px bg-border" />
             </div>
 
-            <button className="w-full h-11 rounded-xl border border-border font-bold text-sm hover:bg-secondary transition">
+            <button
+              type="button"
+              onClick={handleGoogle}
+              className="w-full h-11 rounded-xl border border-border font-bold text-sm hover:bg-secondary transition"
+            >
               Continue with Google
             </button>
 

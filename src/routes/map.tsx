@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteNav, AiStrip } from "@/components/site-nav";
 import { TrafficMap } from "@/components/traffic-map";
+import { requireAuth } from "@/lib/route-guard";
 
 export const Route = createFileRoute("/map")({
   head: () => ({ meta: [{ title: "Live Traffic Map · SmartPath Rwanda" }] }),
+  beforeLoad: () => requireAuth(),
   component: MapPage,
 });
 

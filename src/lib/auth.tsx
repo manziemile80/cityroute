@@ -1,62 +1,92 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import type { Session, User } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable/index";
 
-type User = { name: string; email: string };
+type Profile = { name: string | null; email: string | null };
 type AuthCtx = {
   user: User | null;
+  session: Session | null;
+  profile: Profile | null;
+  isAdmin: boolean;
+  loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (name: string, email: string, password: string) => Promise<void>;
-  signOut: () => void;
+  signOut: () => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
 };
 
 const Ctx = createContext<AuthCtx | null>(null);
-const KEY = "smartpath_user";
-const USERS_KEY = "smartpath_users";
-
-type StoredUser = { name: string; email: string; password: string };
-
-function readUsers(): StoredUser[] {
-  try {
-    return JSON.parse(localStorage.getItem(USERS_KEY) || "[]");
-  } catch {
-    return [];
-  }
-}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(KEY);
-      if (raw) setUser(JSON.parse(raw));
-    } catch {}
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_evt, s) => {
+      setSession(s);
+      setUser(s?.user ?? null);
+      if (s?.user) {
+        setTimeout(() => loadProfileAndRole(s.user.id), 0);
+      } else {
+        setProfile(null);
+        setIsAdmin(false);
+      }
+    });
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setUser(data.session?.user ?? null);
+      if (data.session?.user) loadProfileAndRole(data.session.user.id);
+      setLoading(false);
+    });
+    return () => subscription.unsubscribe();
   }, []);
 
-  const persist = (u: User | null) => {
-    setUser(u);
-    if (u) localStorage.setItem(KEY, JSON.stringify(u));
-    else localStorage.removeItem(KEY);
-  };
+  async function loadProfileAndRole(uid: string) {
+    const [{ data: p }, { data: r }] = await Promise.all([
+      supabase.from("profiles").select("name,email").eq("id", uid).maybeSingle(),
+      supabase.from("user_roles").select("role").eq("user_id", uid),
+    ]);
+    setProfile(p ?? null);
+    setIsAdmin(!!r?.some((x) => x.role === "admin"));
+  }
 
   const signIn = async (email: string, password: string) => {
-    const users = readUsers();
-    const match = users.find((u) => u.email === email && u.password === password);
-    if (!match) throw new Error("Invalid email or password");
-    persist({ name: match.name, email: match.email });
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw error;
   };
 
   const signUp = async (name: string, email: string, password: string) => {
-    if (!name || !email || !password) throw new Error("All fields are required");
-    const users = readUsers();
-    if (users.some((u) => u.email === email)) throw new Error("Email already registered");
-    users.push({ name, email, password });
-    localStorage.setItem(USERS_KEY, JSON.stringify(users));
-    persist({ name, email });
+    const redirectUrl = `${window.location.origin}/dashboard`;
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: redirectUrl, data: { name } },
+    });
+    if (error) throw error;
   };
 
-  const signOut = () => persist(null);
+  const signOut = async () => {
+    await supabase.auth.signOut();
+  };
 
-  return <Ctx.Provider value={{ user, signIn, signUp, signOut }}>{children}</Ctx.Provider>;
+  const signInWithGoogle = async () => {
+    const result = await lovable.auth.signInWithOAuth("google", {
+      redirect_uri: window.location.origin + "/dashboard",
+    });
+    if (result.error) throw result.error;
+  };
+
+  return (
+    <Ctx.Provider
+      value={{ user, session, profile, isAdmin, loading, signIn, signUp, signOut, signInWithGoogle }}
+    >
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 export function useAuth() {

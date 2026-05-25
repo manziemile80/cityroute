@@ -1,11 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { SiteNav, AiStrip } from "@/components/site-nav";
 import { TrafficMap } from "@/components/traffic-map";
 import { Mic, Search, ArrowRight, X, CornerUpRight, CornerUpLeft, ArrowUp, MapPin, Flag, Check } from "lucide-react";
+import { requireAuth } from "@/lib/route-guard";
+import { useAuth } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({ meta: [{ title: "Driver Dashboard · SmartPath Rwanda" }] }),
+  beforeLoad: () => requireAuth(),
   component: Dashboard,
 });
 
@@ -14,6 +19,7 @@ type Step = { icon: "start" | "right" | "left" | "straight" | "end"; instruction
 const routes = [
   {
     kind: "Fastest",
+    segmentIds: ["seg-kn1", "seg-kg11", "seg-kimironko"],
     time: "14m",
     distance: "6.4 km",
     via: "Via KN 5 Rd · No major delays · Fuel +12%",
@@ -30,6 +36,7 @@ const routes = [
   },
   {
     kind: "Shortest",
+    segmentIds: ["seg-kg11", "seg-kimironko"],
     time: "19m",
     distance: "5.2 km",
     via: "Via KG 11 Ave · Heavy traffic at Remera junction",
@@ -44,6 +51,7 @@ const routes = [
   },
   {
     kind: "Scenic",
+    segmentIds: ["seg-kg9", "seg-sonatube"],
     time: "26m",
     distance: "8.0 km",
     via: "Via Kimihurura bypass · Smooth flow, longer distance",
@@ -60,15 +68,47 @@ const routes = [
 ];
 
 function Dashboard() {
+  const { user } = useAuth();
   const [selected, setSelected] = useState(0);
   const [voice, setVoice] = useState(true);
   const [navigating, setNavigating] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
   const activeRoute = routes[selected];
+  const [activeRouteId, setActiveRouteId] = useState<string | null>(null);
+
+  // Persist selected route to backend so incident triggers create notifications.
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    (async () => {
+      await supabase.from("active_routes").update({ is_active: false }).eq("user_id", user.id);
+      const { data, error } = await supabase
+        .from("active_routes")
+        .insert({
+          user_id: user.id,
+          name: activeRoute.kind,
+          origin: "Kigali Heights",
+          destination: "Kigali Int. Airport",
+          segment_ids: activeRoute.segmentIds,
+          distance_km: parseFloat(activeRoute.distance),
+          eta_minutes: parseInt(activeRoute.time),
+          is_active: true,
+        })
+        .select("id")
+        .single();
+      if (!cancelled && !error && data) setActiveRouteId(data.id);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [selected, user, activeRoute]);
 
   const startNavigation = () => {
     setCurrentStep(0);
     setNavigating(true);
+    toast.success(`Navigating ${activeRoute.kind} route`, {
+      description: "You'll receive live alerts if conditions on your route change.",
+    });
   };
   const nextStep = () => {
     if (currentStep < activeRoute.steps.length - 1) setCurrentStep((s) => s + 1);
@@ -162,7 +202,7 @@ function Dashboard() {
           {/* Center: map */}
           <div className="lg:col-span-6 animate-slide-up [animation-delay:100ms]">
             <div className="h-[640px] relative">
-              <TrafficMap />
+              <TrafficMap highlightedSegmentIds={activeRoute.segmentIds} />
               {navigating && (
                 <DirectionsOverlay
                   route={activeRoute}

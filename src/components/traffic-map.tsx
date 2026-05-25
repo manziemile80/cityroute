@@ -1,15 +1,16 @@
 import { useState } from "react";
+import { useTraffic, statusTone, type Segment as DbSegment } from "@/lib/traffic";
 
-type Segment = { d: string; tone: "green" | "yellow" | "red"; label?: string };
-
-const segments: Segment[] = [
-  { d: "M 80 380 Q 240 320 380 360 T 700 320", tone: "green", label: "KN 5 Rd" },
-  { d: "M 380 360 Q 460 280 560 220 T 760 140", tone: "yellow", label: "KG 11 Ave" },
-  { d: "M 380 360 Q 320 460 280 540 T 200 660", tone: "red", label: "KN 3 Rd" },
-  { d: "M 560 220 Q 660 260 720 360 T 820 540", tone: "yellow" },
-  { d: "M 120 200 Q 240 260 380 280", tone: "green" },
-  { d: "M 700 320 Q 820 340 920 420", tone: "green" },
-  { d: "M 280 540 Q 400 580 520 560 T 760 580", tone: "red" },
+// Display-only road geometry; tone now comes from live segments by id.
+const ROADS: Array<{ id: string; d: string; label: string }> = [
+  { id: "seg-nyabugogo", d: "M 80 380 Q 240 320 380 360", label: "Nyabugogo" },
+  { id: "seg-kn3", d: "M 380 360 Q 460 320 560 300", label: "KN 3 Rd" },
+  { id: "seg-kk15", d: "M 380 360 Q 320 460 280 540 T 200 660", label: "KK 15 Rd" },
+  { id: "seg-kimironko", d: "M 560 220 Q 660 200 760 180", label: "Kimironko" },
+  { id: "seg-kg11", d: "M 380 360 Q 460 280 560 220", label: "KG 11 Ave" },
+  { id: "seg-sonatube", d: "M 380 360 Q 520 420 700 460", label: "Sonatube" },
+  { id: "seg-kn1", d: "M 120 200 Q 240 260 380 280", label: "KN 1 Rd" },
+  { id: "seg-kg9", d: "M 700 320 Q 820 340 920 420", label: "KG 9 Ave" },
 ];
 
 const tones = {
@@ -18,14 +19,28 @@ const tones = {
   red: "var(--traffic-red)",
 };
 
-const incidents = [
-  { x: 280, y: 540, tone: "red", label: "Road Closure" },
-  { x: 560, y: 220, tone: "yellow", label: "Slow" },
-  { x: 760, y: 580, tone: "red", label: "Accident" },
-];
+const SEGMENT_PIN: Record<string, { x: number; y: number }> = {
+  "seg-nyabugogo": { x: 220, y: 350 },
+  "seg-kn3": { x: 470, y: 320 },
+  "seg-kk15": { x: 280, y: 540 },
+  "seg-kimironko": { x: 660, y: 200 },
+  "seg-kg11": { x: 470, y: 280 },
+  "seg-sonatube": { x: 540, y: 430 },
+  "seg-kn1": { x: 250, y: 240 },
+  "seg-kg9": { x: 810, y: 360 },
+};
 
-export function TrafficMap({ height = "100%" }: { height?: number | string }) {
+export function TrafficMap({
+  height = "100%",
+  highlightedSegmentIds,
+}: {
+  height?: number | string;
+  highlightedSegmentIds?: string[];
+}) {
   const [hovered, setHovered] = useState<string | null>(null);
+  const { segments, incidents } = useTraffic();
+  const byId = new Map<string, DbSegment>(segments.map((s) => [s.id, s]));
+  const highlighted = new Set(highlightedSegmentIds ?? []);
 
   return (
     <div
@@ -74,30 +89,40 @@ export function TrafficMap({ height = "100%" }: { height?: number | string }) {
         />
 
         {/* Road glow */}
-        {segments.map((s, i) => (
+        {ROADS.map((r, i) => {
+          const live = byId.get(r.id);
+          const tone = live ? statusTone(live.status) : "green";
+          return (
           <path
             key={`glow-${i}`}
-            d={s.d}
-            stroke={tones[s.tone]}
-            strokeWidth="14"
+            d={r.d}
+            stroke={tones[tone]}
+            strokeWidth={highlighted.has(r.id) ? 22 : 14}
             fill="none"
-            opacity="0.25"
+            opacity={highlighted.has(r.id) ? 0.45 : 0.25}
             strokeLinecap="round"
           />
-        ))}
+          );
+        })}
         {/* Roads */}
-        {segments.map((s, i) => (
-          <g key={i} onMouseEnter={() => setHovered(s.label ?? null)} onMouseLeave={() => setHovered(null)}>
+        {ROADS.map((r, i) => {
+          const live = byId.get(r.id);
+          const tone = live ? statusTone(live.status) : "green";
+          const label = live
+            ? `${r.label} · ${live.congestion_level}% · ${live.avg_speed_kmh} km/h`
+            : r.label;
+          return (
+          <g key={i} onMouseEnter={() => setHovered(label)} onMouseLeave={() => setHovered(null)}>
             <path
-              d={s.d}
-              stroke={tones[s.tone]}
+              d={r.d}
+              stroke={tones[tone]}
               strokeWidth="6"
               fill="none"
               strokeLinecap="round"
-              style={{ cursor: s.label ? "pointer" : "default" }}
+              style={{ cursor: "pointer" }}
             />
             <path
-              d={s.d}
+              d={r.d}
               stroke="white"
               strokeWidth="1.5"
               fill="none"
@@ -107,7 +132,8 @@ export function TrafficMap({ height = "100%" }: { height?: number | string }) {
               className="animate-dash"
             />
           </g>
-        ))}
+          );
+        })}
 
         {/* Driver location */}
         <g>
@@ -124,13 +150,18 @@ export function TrafficMap({ height = "100%" }: { height?: number | string }) {
           </text>
         </g>
 
-        {/* Incidents */}
-        {incidents.map((i, idx) => (
-          <g key={idx}>
-            <circle cx={i.x} cy={i.y} r="14" fill={tones[i.tone as "red" | "yellow"]} opacity="0.25" className="animate-pulse-soft" />
-            <circle cx={i.x} cy={i.y} r="6" fill={tones[i.tone as "red" | "yellow"]} stroke="white" strokeWidth="2" />
-          </g>
-        ))}
+        {/* Live incidents */}
+        {incidents.map((inc) => {
+          const pin = inc.segment_id ? SEGMENT_PIN[inc.segment_id] : null;
+          if (!pin) return null;
+          const tone = inc.severity === "critical" || inc.severity === "high" || inc.type === "closure" ? "red" : "yellow";
+          return (
+            <g key={inc.id}>
+              <circle cx={pin.x} cy={pin.y} r="16" fill={tones[tone]} opacity="0.25" className="animate-pulse-soft" />
+              <circle cx={pin.x} cy={pin.y} r="7" fill={tones[tone]} stroke="white" strokeWidth="2" />
+            </g>
+          );
+        })}
       </svg>
 
       {/* Legend */}

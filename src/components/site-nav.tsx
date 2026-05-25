@@ -2,6 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { Moon, Sun, LogOut } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { NotificationsBell } from "@/components/notifications-bell";
 
 const links = [
   { to: "/dashboard", label: "Dashboard" },
@@ -14,7 +15,7 @@ const links = [
 export function SiteNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [dark, setDark] = useState(false);
-  const { user, signOut } = useAuth();
+  const { user, profile, isAdmin, signOut } = useAuth();
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
@@ -32,7 +33,9 @@ export function SiteNav() {
           </span>
         </Link>
         <div className="hidden md:flex gap-6 text-sm font-medium text-muted-foreground">
-          {links.map((l) => (
+          {links
+            .filter((l) => l.to !== "/admin" || isAdmin)
+            .map((l) => (
             <Link
               key={l.to}
               to={l.to}
@@ -48,6 +51,7 @@ export function SiteNav() {
         </div>
       </div>
       <div className="flex items-center gap-3">
+        {user && <NotificationsBell />}
         <div className="hidden sm:flex px-3 py-1 rounded-full bg-traffic-green/10 text-traffic-green text-[11px] font-bold uppercase tracking-wider ring-1 ring-traffic-green/20">
           <span className="size-1.5 rounded-full bg-traffic-green mr-2 self-center animate-pulse-soft" />
           System: Optimal
@@ -62,7 +66,7 @@ export function SiteNav() {
         {user ? (
           <div className="hidden sm:flex items-center gap-2">
             <div className="px-3 py-1.5 rounded-full bg-secondary text-xs font-bold">
-              {user.name || user.email}
+              {profile?.name || user.email}
             </div>
             <button
               onClick={signOut}
