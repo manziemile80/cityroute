@@ -14,16 +14,254 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      active_routes: {
+        Row: {
+          created_at: string
+          destination: string
+          distance_km: number | null
+          eta_minutes: number | null
+          id: string
+          is_active: boolean
+          name: string
+          origin: string
+          segment_ids: Json
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          destination: string
+          distance_km?: number | null
+          eta_minutes?: number | null
+          id?: string
+          is_active?: boolean
+          name: string
+          origin: string
+          segment_ids?: Json
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          destination?: string
+          distance_km?: number | null
+          eta_minutes?: number | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          origin?: string
+          segment_ids?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
+      incidents: {
+        Row: {
+          active: boolean
+          created_at: string
+          description: string | null
+          expires_at: string | null
+          id: string
+          lat: number | null
+          lng: number | null
+          location: string | null
+          reported_by: string | null
+          segment_id: string | null
+          severity: string
+          type: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          expires_at?: string | null
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          location?: string | null
+          reported_by?: string | null
+          segment_id?: string | null
+          severity?: string
+          type: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          expires_at?: string | null
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          location?: string | null
+          reported_by?: string | null
+          segment_id?: string | null
+          severity?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "incidents_segment_id_fkey"
+            columns: ["segment_id"]
+            isOneToOne: false
+            referencedRelation: "traffic_segments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          incident_id: string | null
+          read: boolean
+          route_id: string | null
+          severity: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          incident_id?: string | null
+          read?: boolean
+          route_id?: string | null
+          severity?: string | null
+          title: string
+          type?: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          incident_id?: string | null
+          read?: boolean
+          route_id?: string | null
+          severity?: string | null
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "incidents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_route_id_fkey"
+            columns: ["route_id"]
+            isOneToOne: false
+            referencedRelation: "active_routes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          email: string | null
+          home_address: string | null
+          id: string
+          name: string | null
+          phone: string | null
+          updated_at: string
+          work_address: string | null
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          home_address?: string | null
+          id: string
+          name?: string | null
+          phone?: string | null
+          updated_at?: string
+          work_address?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          home_address?: string | null
+          id?: string
+          name?: string | null
+          phone?: string | null
+          updated_at?: string
+          work_address?: string | null
+        }
+        Relationships: []
+      }
+      traffic_segments: {
+        Row: {
+          avg_speed_kmh: number
+          congestion_level: number
+          id: string
+          name: string
+          path_coords: Json
+          road_code: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          avg_speed_kmh?: number
+          congestion_level?: number
+          id: string
+          name: string
+          path_coords?: Json
+          road_code?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          avg_speed_kmh?: number
+          congestion_level?: number
+          id?: string
+          name?: string
+          path_coords?: Json
+          road_code?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "driver"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +388,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "driver"],
+    },
   },
 } as const
