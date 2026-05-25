@@ -1,6 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sun, LogOut } from "lucide-react";
+import { useAuth } from "@/lib/auth";
 
 const links = [
   { to: "/dashboard", label: "Dashboard" },
@@ -13,6 +14,7 @@ const links = [
 export function SiteNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [dark, setDark] = useState(false);
+  const { user, signOut } = useAuth();
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
@@ -57,12 +59,27 @@ export function SiteNav() {
         >
           {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
         </button>
-        <Link
-          to="/login"
-          className="hidden sm:inline-flex h-9 items-center px-4 rounded-full bg-foreground text-background text-xs font-bold uppercase tracking-wider hover:opacity-90"
-        >
-          Sign in
-        </Link>
+        {user ? (
+          <div className="hidden sm:flex items-center gap-2">
+            <div className="px-3 py-1.5 rounded-full bg-secondary text-xs font-bold">
+              {user.name || user.email}
+            </div>
+            <button
+              onClick={signOut}
+              aria-label="Sign out"
+              className="size-9 rounded-full border border-border flex items-center justify-center hover:bg-secondary transition"
+            >
+              <LogOut className="size-4" />
+            </button>
+          </div>
+        ) : (
+          <Link
+            to="/login"
+            className="hidden sm:inline-flex h-9 items-center px-4 rounded-full bg-foreground text-background text-xs font-bold uppercase tracking-wider hover:opacity-90"
+          >
+            Sign in
+          </Link>
+        )}
       </div>
     </nav>
   );
