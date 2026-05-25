@@ -45,15 +45,15 @@ export function TrafficProvider({ children }: { children: ReactNode }) {
         supabase.from("incidents").select("*").eq("active", true).order("created_at", { ascending: false }),
       ]);
       if (!mounted) return;
-      setSegments((segs as Segment[]) || []);
-      setIncidents((inc as Incident[]) || []);
+      setSegments((segs as unknown as Segment[]) || []);
+      setIncidents((inc as unknown as Incident[]) || []);
       setLoading(false);
     })();
 
     const channel = supabase
       .channel("traffic")
       .on("postgres_changes", { event: "*", schema: "public", table: "traffic_segments" }, (p) => {
-        const row = p.new as Segment;
+        const row = p.new as unknown as Segment;
         if (p.eventType === "DELETE") {
           setSegments((prev) => prev.filter((s) => s.id !== (p.old as Segment).id));
         } else {
@@ -67,7 +67,7 @@ export function TrafficProvider({ children }: { children: ReactNode }) {
         if (p.eventType === "DELETE") {
           setIncidents((prev) => prev.filter((i) => i.id !== (p.old as Incident).id));
         } else {
-          const row = p.new as Incident;
+          const row = p.new as unknown as Incident;
           setIncidents((prev) => {
             const rest = prev.filter((i) => i.id !== row.id);
             return row.active ? [row, ...rest] : rest;
