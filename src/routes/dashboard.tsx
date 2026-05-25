@@ -2,22 +2,80 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { SiteNav, AiStrip } from "@/components/site-nav";
 import { TrafficMap } from "@/components/traffic-map";
-import { Mic, Search, ArrowRight } from "lucide-react";
+import { Mic, Search, ArrowRight, X, CornerUpRight, CornerUpLeft, ArrowUp, MapPin, Flag, Check } from "lucide-react";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({ meta: [{ title: "Driver Dashboard · SmartPath Rwanda" }] }),
   component: Dashboard,
 });
 
+type Step = { icon: "start" | "right" | "left" | "straight" | "end"; instruction: string; distance: string };
+
 const routes = [
-  { kind: "Fastest", time: "14m", via: "Via KN 5 Rd · No major delays · Fuel +12%", bars: [["green", "flex-1"], ["yellow", "w-8"], ["green", "w-4"]] as const, selected: true },
-  { kind: "Shortest", time: "19m", via: "Via KG 11 Ave · Heavy traffic at Remera junction", bars: [["green", "flex-1"], ["red", "w-12"], ["green", "w-6"]] as const, selected: false },
-  { kind: "Scenic", time: "26m", via: "Via Kimihurura bypass · Smooth flow, longer distance", bars: [["green", "flex-1"], ["green", "w-10"], ["yellow", "w-4"]] as const, selected: false },
+  {
+    kind: "Fastest",
+    time: "14m",
+    distance: "6.4 km",
+    via: "Via KN 5 Rd · No major delays · Fuel +12%",
+    bars: [["green", "flex-1"], ["yellow", "w-8"], ["green", "w-4"]] as const,
+    steps: [
+      { icon: "start", instruction: "Depart from Kigali Heights heading east on KG 7 Ave", distance: "0.0 km" },
+      { icon: "right", instruction: "Turn right onto KN 5 Rd toward city center", distance: "0.4 km" },
+      { icon: "straight", instruction: "Continue straight through Kacyiru roundabout (2nd exit)", distance: "1.8 km" },
+      { icon: "left", instruction: "Slight left onto KG 11 Ave at Kimironko junction", distance: "3.2 km" },
+      { icon: "straight", instruction: "Stay on KG 11 Ave past Remera bus park", distance: "4.7 km" },
+      { icon: "right", instruction: "Turn right onto Airport Rd (KN 5)", distance: "5.9 km" },
+      { icon: "end", instruction: "Arrive at Kigali International Airport on the right", distance: "6.4 km" },
+    ] as Step[],
+  },
+  {
+    kind: "Shortest",
+    time: "19m",
+    distance: "5.2 km",
+    via: "Via KG 11 Ave · Heavy traffic at Remera junction",
+    bars: [["green", "flex-1"], ["red", "w-12"], ["green", "w-6"]] as const,
+    steps: [
+      { icon: "start", instruction: "Depart from Kigali Heights onto KG 7 Ave", distance: "0.0 km" },
+      { icon: "left", instruction: "Turn left onto KG 11 Ave", distance: "0.3 km" },
+      { icon: "straight", instruction: "Proceed through Remera junction — expect 6 min delay", distance: "2.1 km" },
+      { icon: "right", instruction: "Turn right toward Airport Rd", distance: "4.4 km" },
+      { icon: "end", instruction: "Arrive at Kigali International Airport", distance: "5.2 km" },
+    ] as Step[],
+  },
+  {
+    kind: "Scenic",
+    time: "26m",
+    distance: "8.0 km",
+    via: "Via Kimihurura bypass · Smooth flow, longer distance",
+    bars: [["green", "flex-1"], ["green", "w-10"], ["yellow", "w-4"]] as const,
+    steps: [
+      { icon: "start", instruction: "Depart from Kigali Heights on KG 7 Ave", distance: "0.0 km" },
+      { icon: "right", instruction: "Turn right onto Kimihurura bypass", distance: "0.6 km" },
+      { icon: "straight", instruction: "Continue along Nyarutarama Rd past the lake", distance: "2.9 km" },
+      { icon: "left", instruction: "Turn left onto KG 9 Ave", distance: "5.1 km" },
+      { icon: "right", instruction: "Merge right onto Airport Rd", distance: "7.2 km" },
+      { icon: "end", instruction: "Arrive at Kigali International Airport", distance: "8.0 km" },
+    ] as Step[],
+  },
 ];
 
 function Dashboard() {
   const [selected, setSelected] = useState(0);
   const [voice, setVoice] = useState(true);
+  const [navigating, setNavigating] = useState(false);
+  const [currentStep, setCurrentStep] = useState(0);
+  const activeRoute = routes[selected];
+
+  const startNavigation = () => {
+    setCurrentStep(0);
+    setNavigating(true);
+  };
+  const nextStep = () => {
+    if (currentStep < activeRoute.steps.length - 1) setCurrentStep((s) => s + 1);
+  };
+  const prevStep = () => {
+    if (currentStep > 0) setCurrentStep((s) => s - 1);
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -45,12 +103,15 @@ function Dashboard() {
 
             <div className="space-y-3">
               <h3 className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider px-1">
-                Suggested Routes
+                Suggested Routes · Click to select
               </h3>
               {routes.map((r, i) => (
                 <button
                   key={r.kind}
-                  onClick={() => setSelected(i)}
+                  onClick={() => {
+                    setSelected(i);
+                    setNavigating(false);
+                  }}
                   className={`w-full text-left p-4 rounded-xl bg-card transition-all ${
                     selected === i
                       ? "ring-2 ring-brand-blue shadow-lg"
@@ -58,7 +119,8 @@ function Dashboard() {
                   }`}
                 >
                   <div className="flex justify-between items-start mb-2">
-                    <span className={`text-xs font-bold uppercase ${selected === i ? "text-brand-blue" : ""}`}>
+                    <span className={`text-xs font-bold uppercase flex items-center gap-1.5 ${selected === i ? "text-brand-blue" : ""}`}>
+                      {selected === i && <Check className="size-3" />}
                       {r.kind}
                     </span>
                     <span className="font-mono text-lg font-bold">{r.time}</span>
@@ -99,8 +161,17 @@ function Dashboard() {
 
           {/* Center: map */}
           <div className="lg:col-span-6 animate-slide-up [animation-delay:100ms]">
-            <div className="h-[640px]">
+            <div className="h-[640px] relative">
               <TrafficMap />
+              {navigating && (
+                <DirectionsOverlay
+                  route={activeRoute}
+                  currentStep={currentStep}
+                  onNext={nextStep}
+                  onPrev={prevStep}
+                  onClose={() => setNavigating(false)}
+                />
+              )}
             </div>
           </div>
 
@@ -137,12 +208,119 @@ function Dashboard() {
               </div>
             </div>
 
-            <button className="w-full py-4 bg-brand-blue text-white rounded-2xl font-bold text-sm shadow-xl shadow-brand-blue/20 hover:brightness-110 transition flex items-center justify-center gap-2">
-              Start Navigation <ArrowRight className="size-4" />
+            <button
+              onClick={startNavigation}
+              className="w-full py-4 bg-brand-blue text-white rounded-2xl font-bold text-sm shadow-xl shadow-brand-blue/20 hover:brightness-110 transition flex items-center justify-center gap-2"
+            >
+              Start {activeRoute.kind} Route ({activeRoute.time}) <ArrowRight className="size-4" />
             </button>
+
+            <div className="p-5 rounded-2xl bg-card ring-1 ring-black/5 shadow-sm border border-border">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-sm font-bold uppercase tracking-tight">Turn-by-turn</h3>
+                <span className="text-[10px] font-mono text-muted-foreground uppercase">
+                  {activeRoute.steps.length} steps · {activeRoute.distance}
+                </span>
+              </div>
+              <ol className="space-y-3 max-h-80 overflow-y-auto pr-1">
+                {activeRoute.steps.map((s, i) => (
+                  <li key={i} className="flex gap-3 text-xs">
+                    <div className="flex flex-col items-center">
+                      <div className="size-7 rounded-full bg-secondary flex items-center justify-center shrink-0">
+                        <StepIcon icon={s.icon} />
+                      </div>
+                      {i < activeRoute.steps.length - 1 && <div className="w-px flex-1 bg-border mt-1" />}
+                    </div>
+                    <div className="flex-1 pb-2">
+                      <div className="font-medium leading-relaxed">{s.instruction}</div>
+                      <div className="text-[10px] font-mono text-muted-foreground mt-0.5">{s.distance}</div>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
           </aside>
         </div>
       </main>
+    </div>
+  );
+}
+
+function StepIcon({ icon }: { icon: Step["icon"] }) {
+  const cls = "size-3.5";
+  if (icon === "start") return <MapPin className={cls + " text-brand-blue"} />;
+  if (icon === "end") return <Flag className={cls + " text-brand-orange"} />;
+  if (icon === "right") return <CornerUpRight className={cls} />;
+  if (icon === "left") return <CornerUpLeft className={cls} />;
+  return <ArrowUp className={cls} />;
+}
+
+function DirectionsOverlay({
+  route,
+  currentStep,
+  onNext,
+  onPrev,
+  onClose,
+}: {
+  route: (typeof routes)[number];
+  currentStep: number;
+  onNext: () => void;
+  onPrev: () => void;
+  onClose: () => void;
+}) {
+  const step = route.steps[currentStep];
+  const isLast = currentStep === route.steps.length - 1;
+  const progress = ((currentStep + 1) / route.steps.length) * 100;
+  return (
+    <div className="absolute top-4 left-4 right-4 z-10 bg-slate-900/95 backdrop-blur text-white rounded-2xl shadow-2xl ring-1 ring-white/10 p-5 animate-slide-up">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex items-start gap-3 flex-1">
+          <div className="size-12 rounded-xl bg-brand-blue flex items-center justify-center shrink-0">
+            <StepIcon icon={step.icon} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-[10px] font-bold uppercase tracking-widest text-brand-blue mb-1">
+              Step {currentStep + 1} of {route.steps.length} · {route.kind} route
+            </div>
+            <div className="font-bold text-base leading-tight">{step.instruction}</div>
+            <div className="text-[11px] font-mono text-white/60 mt-1">at {step.distance}</div>
+          </div>
+        </div>
+        <button
+          onClick={onClose}
+          aria-label="Close navigation"
+          className="size-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0"
+        >
+          <X className="size-4" />
+        </button>
+      </div>
+      <div className="mt-4 h-1 rounded-full bg-white/10 overflow-hidden">
+        <div className="h-full bg-brand-blue transition-all" style={{ width: `${progress}%` }} />
+      </div>
+      <div className="mt-4 flex gap-2">
+        <button
+          onClick={onPrev}
+          disabled={currentStep === 0}
+          className="flex-1 h-10 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold uppercase tracking-wider disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          Previous
+        </button>
+        {isLast ? (
+          <button
+            onClick={onClose}
+            className="flex-1 h-10 rounded-lg bg-traffic-green text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2"
+          >
+            <Check className="size-3.5" /> Arrived
+          </button>
+        ) : (
+          <button
+            onClick={onNext}
+            className="flex-1 h-10 rounded-lg bg-brand-blue text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2"
+          >
+            Next step <ArrowRight className="size-3.5" />
+          </button>
+        )}
+      </div>
     </div>
   );
 }
