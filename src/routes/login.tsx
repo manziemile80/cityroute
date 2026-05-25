@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SiteNav } from "@/components/site-nav";
 import { useState } from "react";
+import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/login")({
   head: () => ({ meta: [{ title: "Sign in · SmartPath Rwanda" }] }),
@@ -9,6 +10,29 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const [mode, setMode] = useState<"login" | "register">("login");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const { signIn, signUp } = useAuth();
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      if (mode === "login") await signIn(email, password);
+      else await signUp(name, email, password);
+      navigate({ to: "/dashboard" });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteNav />
@@ -35,12 +59,23 @@ function LoginPage() {
               {mode === "login" ? "Sign in to SmartPath" : "Create your account"}
             </h1>
 
-            <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
-              {mode === "register" && <Field label="Full name" type="text" placeholder="Patrick Kayitare" />}
-              <Field label="Email" type="email" placeholder="you@kigali.rw" />
-              <Field label="Password" type="password" placeholder="••••••••" />
-              <button className="w-full mt-2 h-11 rounded-xl bg-brand-blue text-white font-bold text-sm hover:brightness-110 transition shadow-lg shadow-brand-blue/20">
-                {mode === "login" ? "Sign in" : "Create account"}
+            <form className="space-y-4" onSubmit={handleSubmit}>
+              {mode === "register" && (
+                <Field label="Full name" type="text" placeholder="Patrick Kayitare" value={name} onChange={setName} required />
+              )}
+              <Field label="Email" type="email" placeholder="you@kigali.rw" value={email} onChange={setEmail} required />
+              <Field label="Password" type="password" placeholder="••••••••" value={password} onChange={setPassword} required />
+              {error && (
+                <div className="text-xs text-traffic-red font-bold bg-traffic-red/10 px-3 py-2 rounded-lg">
+                  {error}
+                </div>
+              )}
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full mt-2 h-11 rounded-xl bg-brand-blue text-white font-bold text-sm hover:brightness-110 transition shadow-lg shadow-brand-blue/20 disabled:opacity-60"
+              >
+                {loading ? "Please wait..." : mode === "login" ? "Sign in" : "Create account"}
               </button>
             </form>
 
@@ -68,13 +103,30 @@ function LoginPage() {
   );
 }
 
-function Field({ label, type, placeholder }: { label: string; type: string; placeholder: string }) {
+function Field({
+  label,
+  type,
+  placeholder,
+  value,
+  onChange,
+  required,
+}: {
+  label: string;
+  type: string;
+  placeholder: string;
+  value: string;
+  onChange: (v: string) => void;
+  required?: boolean;
+}) {
   return (
     <label className="block">
       <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{label}</span>
       <input
         type={type}
         placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        required={required}
         className="mt-1.5 w-full h-11 px-4 text-sm bg-secondary border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue/30"
       />
     </label>
