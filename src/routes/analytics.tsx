@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteNav, AiStrip } from "@/components/site-nav";
+import { requireAuth } from "@/lib/route-guard";
 
 export const Route = createFileRoute("/analytics")({
   head: () => ({ meta: [{ title: "Traffic Analytics · SmartPath Rwanda" }] }),
+  beforeLoad: () => requireAuth(),
   component: AnalyticsPage,
 });
 

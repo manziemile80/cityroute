@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteNav, AiStrip } from "@/components/site-nav";
 import { Check } from "lucide-react";
+import { requireAuth } from "@/lib/route-guard";
 
 export const Route = createFileRoute("/routes")({
   head: () => ({ meta: [{ title: "Route Recommendations · SmartPath Rwanda" }] }),
+  beforeLoad: () => requireAuth(),
   component: RoutesPage,
 });
 
