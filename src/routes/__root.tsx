@@ -82,11 +82,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "SmartPath Rwanda — Real-time traffic intelligence for Kigali" },
       { name: "description", content: "Avoid traffic, find the fastest route in Kigali in real time with AI-powered predictions, live tracking, and voice navigation." },
       { name: "author", content: "SmartPath Rwanda" },
-      { property: "og:title", content: "SmartPath Rwanda" },
-      { property: "og:description", content: "Operational traffic intelligence for Kigali drivers." },
+      { property: "og:title", content: "SmartPath Rwanda — Real-time traffic intelligence for Kigali" },
+      { property: "og:description", content: "Avoid traffic, find the fastest route in Kigali in real time with AI-powered predictions, live tracking, and voice navigation." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "SmartPath Rwanda — Real-time traffic intelligence for Kigali" },
+      { name: "twitter:description", content: "Avoid traffic, find the fastest route in Kigali in real time with AI-powered predictions, live tracking, and voice navigation." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/08ef90c5-432e-4ccd-a162-cd223a5b2855/id-preview-0fd269f0--a2eb6ba0-bf49-4c8a-9fe3-eb2796aa43da.lovable.app-1779771647079.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/08ef90c5-432e-4ccd-a162-cd223a5b2855/id-preview-0fd269f0--a2eb6ba0-bf49-4c8a-9fe3-eb2796aa43da.lovable.app-1779771647079.png" },
     ],
     links: [
       {
