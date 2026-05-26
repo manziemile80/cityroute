@@ -1,3 +1,4 @@
+/// <reference types="google.maps" />
 import { useEffect, useRef } from "react";
 import type { RouteResult } from "@/lib/routing.functions";
 
@@ -91,7 +92,7 @@ export function GoogleRouteMap({ origin, destination, routes, selectedIndex, onS
       });
       poly.addListener("click", () => onSelect(i));
       overlaysRef.current.push(poly);
-      path.forEach((p) => bounds.extend(p));
+      path.forEach((p: google.maps.LatLng) => bounds.extend(p));
     });
 
     const o = new g.maps.Marker({
